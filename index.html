@@ -375,7 +375,7 @@ const DEF_KRIT=[
  {k:'sno',namn:'Snö',vikt:15,typ:'poäng'},
  {k:'omrade',namn:'Område',vikt:5,typ:'poäng'},
  {k:'badrum',namn:'Badrum',vikt:5,typ:'poäng'}];
-let NP=(()=>{try{return localStorage.getItem('skidNP')==='11'?11:10}catch(_){return 10}})();
+let NP=(()=>{try{return localStorage.getItem('skidNP2')==='10'?10:11}catch(_){return 11}})();
 const BUDGET=40000;/* Claes beslut: budgettak 40 000 kr (ersätter 70 000) */
 const capOf=r=>{const raw=r.raw||{};const m=pick(raw,k=>k.startsWith('maxgast'));const v=num(m);if(v!=null)return v;const t=String(r.sovrum||'').match(/(\d+)\s*platser/i);return t?+t[1]:null};
 const DEF_KRAV=[{k:'sovrum',min:4},{k:'pris_boende',max:70000},{k:'bil',eq:'nej'},{k:'status',allow:['BOKAD','Verifierad ledig','Ledig']}];
@@ -550,7 +550,7 @@ new MutationObserver(ms=>{if(ms.every(m=>m.target.closest&&m.target.closest('#cm
 // ---- Våra bokningar (endast läsning av arket) ----
 function stoDay(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])}
 function bokDays(r){const d=parseSistaDate(r.sistaGratis);if(!d)return null;return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-stoDay())/864e5)}
-function setNP(n,user){NP=n===11?11:10;try{localStorage.setItem('skidNP',String(NP))}catch(_){}const sw=document.querySelector('.npsw');if(sw){sw.dataset.v=NP;sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',String(+b.dataset.np===NP)))}const l=$('npl');if(l)l.textContent=`Räknar för ${NP} personer: kapacitet, liftkort och pris per person. Transfer är per grupp.`;
+function setNP(n,user){NP=n===11?11:10;try{localStorage.setItem('skidNP2',String(NP))}catch(_){}const sw=document.querySelector('.npsw');if(sw){sw.dataset.v=NP;sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',String(+b.dataset.np===NP)))}const l=$('npl');if(l)l.textContent=`Räknar för ${NP} personer: kapacitet, liftkort och pris per person. Transfer är per grupp.`;
  if(!user)return;try{if(typeof KRAVR!=='undefined'&&KRAVR&&R&&R.length){renderRank();view()}}catch(err){console.error(err)}try{const ov=document.getElementById('cmpov');if(ov&&ov.classList.contains('on')){const y=ov.querySelector('.cm-scroll');const st=y?y.scrollTop:0;cmpOpen();const y2=document.querySelector('#cmpov .cm-scroll');if(y2)y2.scrollTop=st}}catch(err){console.error(err)}}
 document.querySelectorAll('.npsw button').forEach(b=>b.addEventListener('click',()=>setNP(+b.dataset.np,true)));setNP(NP,false);
 function renderBok(){const box=$('bok');if(!box||typeof R==='undefined')return;const B=R.filter(r=>cls(r.status)==='b-bokad');
