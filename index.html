@@ -355,11 +355,14 @@ async function load(){try{const res=await Promise.allSettled(TABS.map(fetchTab))
  <p>Det kan också bero på att du är offline eller att en webbläsartillägg blockerar docs.google.com.</p>
  <p style="font-size:.8rem;white-space:pre-wrap">Tekniska detaljer: ${e(err.message||err)}</p>
  <p><a class="btn" href="javascript:location.reload()">Försök igen</a></p>`}}
-async function loadFX(){const U=['https://api.frankfurter.dev/v1/latest?base=EUR&symbols=SEK,USD,CHF','https://api.frankfurter.app/latest?from=EUR&to=SEK,USD,CHF'];
- for(const u of U){try{const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();if(!j.rates||!j.rates.SEK)throw 0;
-  FX={rates:Object.assign({EUR:1},j.rates),date:j.date,src:new URL(u).host};
-  $('fx').textContent=`Växelkurser ${FX.date} (${FX.src}, ECB): 1 EUR = ${j.rates.SEK} SEK · ${j.rates.USD} USD · ${j.rates.CHF} CHF`;return}catch(_){}}
- $('fx').innerHTML='⚠️ Kunde inte hämta växelkurser – priserna visas i originalvaluta (sortering på originalbelopp).';}
+async function loadFX(){const U=['https://api.frankfurter.dev/v1/latest?base=EUR&symbols=SEK,USD,CHF','https://open.er-api.com/v6/latest/EUR','https://api.frankfurter.app/latest?from=EUR&to=SEK,USD,CHF'];
+ for(const u of U){try{const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();const rt=j.rates;if(!rt||!rt.SEK)throw 0;
+  const d=j.date||(j.time_last_update_utc?new Date(j.time_last_update_utc).toISOString().slice(0,10):'idag');
+  FX={rates:{EUR:1,SEK:+rt.SEK,USD:+rt.USD,CHF:+rt.CHF},date:d,src:new URL(u).host};
+  try{localStorage.setItem('skidFX_v1',JSON.stringify(FX))}catch(_){}
+  $('fx').textContent=`Växelkurser ${FX.date} (${FX.src}): 1 EUR = ${FX.rates.SEK.toFixed(4)} SEK · ${FX.rates.USD.toFixed(4)} USD · ${FX.rates.CHF.toFixed(4)} CHF`;return}catch(_){}}
+ try{const c=JSON.parse(localStorage.getItem('skidFX_v1')||'null');if(c&&c.rates&&c.rates.SEK){FX=c;$('fx').textContent=`Sparade växelkurser ${FX.date} (${FX.src}): 1 EUR = ${FX.rates.SEK.toFixed(4)} SEK · ${FX.rates.USD.toFixed(4)} USD · ${FX.rates.CHF.toFixed(4)} CHF`;return}}catch(_){}
+ $('fx').innerHTML='⚠️ Kunde inte hämta växelkurser – ladda om sidan för omräkning till SEK.';}
 (()=>{const b=$('ftog'),c=$('ctrl'),mq=matchMedia('(max-width:640px)');const set=o=>{b.setAttribute('aria-expanded',o);c.classList.toggle('closed',!o&&mq.matches)};set(false);b.onclick=()=>set(b.getAttribute('aria-expanded')!=='true');mq.addEventListener('change',()=>set(b.getAttribute('aria-expanded')==='true'))})();
 // ================= Rangordningsmotor (datadriven: flikarna "Kriterier" och "Skidområden") =================
 const OPT_TABS={krit:{name:'Kriterier',gid:1515311750,need:['nyckel','vikt']},omr:{name:'Skidområden',gid:1591353004,need:['skidsystem'],not:['boende']}};
@@ -419,7 +422,7 @@ function kravFail(r){const f=[];const cap=capOf(r);if(cap!=null&&cap<NP)f.push({
  if(q.k==='status'){const st=baseOf(r.status);if(!q.allow.some(a=>a.toLowerCase()===st.toLowerCase()))f.push({reason:String(r.status||st).trim(),ded:st||'status'});continue}
  if(q.k==='bil'){if(q.eq!=='ja'&&bilKravs(r)){if(!/bil/i.test(f.map(x=>x.reason).join(' ')))f.push({reason:'bil krävs',ded:'kräver bil'})}continue}
  const v=metric(r,q.k);
- if(v==null){if(q.k==='sovrum')f.push({reason:'sovrum: uppgift saknas',ded:'sovrum saknas'});else if(q.k==='pris_boende')f.push({reason:'pris: uppgift saknas',ded:'pris saknas'});else f.push({reason:q.k+': uppgift saknas',ded:q.k+' saknas'});continue}
+ if(v==null){if(q.k==='sovrum')f.push({reason:'sovrum: uppgift saknas',ded:'sovrum saknas'});else if(q.k==='pris_boende'){if(!FX&&r.prisnum!=null&&r.valuta)f.push({reason:'växelkurs saknas – ladda om',ded:'växelkurs saknas'});else f.push({reason:'pris: uppgift saknas',ded:'pris saknas'})}else f.push({reason:q.k+': uppgift saknas',ded:q.k+' saknas'});continue}
  if(q.min!=null&&v<q.min){if(q.k==='sovrum')f.push({reason:`färre än ${fmtN(q.min,q.k)} sovrum (${fmtN(v,q.k)})`,ded:`färre än ${fmtN(q.min,q.k)} sovrum`});else f.push({reason:`${q.k} ${fmtN(v,q.k)} under krav ${fmtN(q.min,q.k)}`,ded:q.k+' under krav'})}
  if(q.max!=null&&v>q.max){if(q.k==='pris_boende')f.push({reason:`pris över max ${fmtN(q.max,q.k)} (${fmtN(v,q.k)})`,ded:'pris över max'});else f.push({reason:`${q.k} ${fmtN(v,q.k)} över max ${fmtN(q.max,q.k)}`,ded:q.k+' över max'})}}return f}
 const fmtN=(v,k)=>/pris|kostnad/.test(k)?fmt(v,'SEK'):Math.round(v);
