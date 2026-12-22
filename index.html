@@ -276,6 +276,7 @@ function conv(r){const x=eur(r);return x==null?null:x*FX.rates[CUR()]}
 const orig=r=>r.prisnum!=null?fmt(r.prisnum,r.valuta||'(valuta saknas)'):e(r.pris);
 // huvudpris (kort) + liten originalrad
 function pmain(r){if(!r.pris||r.prisnum==null)return 'Pris saknas';if(!r.valuta)return 'Valuta saknas';const c=conv(r);if(c==null)return fmt(r.prisnum,r.valuta);return fmt(c,CUR())}
+const hojdTxt=r=>{if(r.hojd)return r.hojd;const a=typeof areaOf==='function'?areaOf(r):null;return a&&(a.by||a.topp)?`${a.by?Math.round(a.by).toLocaleString('sv-SE'):'?'} / ${a.topp?Math.round(a.topp).toLocaleString('sv-SE'):'?'} m`:''};
 function psmall(r){if(!r.pris)return '';if(r.prisnum==null)return 'Arket: '+e(r.pris);if(!r.valuta)return 'Arket: '+e(r.pris)+' (valuta saknas)';const c=conv(r);if(c==null||r.valuta===CUR())return 'Original: '+fmt(r.prisnum,r.valuta);return 'Original: '+fmt(r.prisnum,r.valuta)}
 const price=r=>`<b>${pmain(r)}</b>${psmall(r)?`<div class="sub" style="font-size:.74rem">${psmall(r)}</div>`:''}`;
 const pshort=r=>pmain(r);
@@ -296,7 +297,7 @@ function card(r){const failHTML=r.fail&&r.fail.length?`<div class="rfbad">Klarar
 <div class="body"><div><h3>${newTag(r)}${f(r.namn)}</h3>${failHTML}${dedHTML}${reasonOf(r.status)?`<div class="why">${e(baseOf(r.status))}: ${e(reasonOf(r.status))}</div>`:''}<div class="sub">${flag(r.lk)||'📍'} ${f(r.ort)}${r.skidsystem?' · <span class="ss">'+e(r.skidsystem)+'</span>':''} · ${e(r.flik)}</div></div>
 <div class="sov">${r.sovn!=null?`🛏 <b>${r.sovn} sovrum</b>`:'<span class="miss">Sovrum: okänt</span>'}</div>
 <p class="sum">${summ(r)}</p>
-<dl><div><dt>Pris 5 nätter</dt><dd>${r.pris?price(r):M}</dd></div><div><dt>Datum</dt><dd>${r.datum?e(r.datum):'<span class="miss">Ej kontrollerat</span>'}</dd></div>${kv('Nätter',r.natter)}${kv('Höjd by/topp',r.hojd)}${kv('Avstånd backe',r.avstand)}${kv('Sovrum/bäddar',r.sovrum)}${kv('Badrum',r.badrum)}${kv('Betyg',betygTxt(r))}${kv('Avbokning',r.avbokning)}${kv('Plattform',r.plattform)}</dl>
+<dl><div><dt>Pris 5 nätter</dt><dd>${r.pris?price(r):M}</dd></div><div><dt>Datum</dt><dd>${r.datum?e(r.datum):'<span class="miss">Ej kontrollerat</span>'}</dd></div>${kv('Nätter',r.natter)}${kv('Höjd by/topp',hojdTxt(r))}${kv('Avstånd backe',r.avstand)}${kv('Sovrum/bäddar',r.sovrum)}${kv('Badrum',r.badrum)}${kv('Betyg',betygTxt(r))}${kv('Avbokning',r.avbokning)}${kv('Plattform',r.plattform)}</dl>
 ${sistaLine(r)}
 <div class="pc"><div class="pro"><h4>Fördelar</h4>${li(r.pros)}</div><div class="con"><h4>Nackdelar</h4>${li(r.cons)}</div></div>
 ${r.lank?`<a class="btn" href="${e(r.lank)}" target="_blank" rel="noopener">Öppna annonsen ↗</a>`:M}
@@ -336,7 +337,7 @@ function view(){if(typeof rankAll==='function'&&KRIT)rankAll();const q=$('q').va
  $('cnt').textContent=a.length+' av '+R.length+' boenden';
  let t=[...a];if(tk)t.sort((x,y)=>{let u=x[tk],v=y[tk];if(tk=='sovn'){u=x.sovn;v=y.sovn;if(u==null&&v==null)return 0;if(u==null)return 1;if(v==null)return -1;return (u-v)*td}if(tk=='prisnum'){u=eur(x);v=eur(y);if(u==null&&v==null)return 0;if(u==null)return 1;if(v==null)return -1;return (u-v)*td}return String(u||'~').localeCompare(String(v||'~'),'sv')*td});else t.sort((x,y)=>x.bortvald-y.bortvald);
  document.querySelectorAll('#tbl th[data-k]').forEach(th=>{th.classList.toggle('on',th.dataset.k==tk);th.classList.toggle('desc',th.dataset.k==tk&&td<0)});
- document.querySelector('#tbl tbody').innerHTML=t.map(r=>`<tr class="${r.bortvald?'bv':''}"><td>${r.img?`<img loading="lazy" src="${e(r.img)}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=tph></div>'">`:'<div class="tph" title="Ingen bild"></div>'}</td><td>${badge(r)}${reasonOf(r.status)?`<div class="sub" style="font-size:.74rem;margin-top:4px;max-width:220px">${e(reasonOf(r.status))}</div>`:''}</td><td>${newTag(r)}<b>${f(r.namn)}</b></td><td>${flag(r.lk)} ${f(r.ort)}</td><td>${f(r.skidsystem)}</td><td>${r.sovn!=null?`<b>${r.sovn}</b>`:'<span class="miss">okänt</span>'}</td><td>${f(r.hojd)}</td><td>${price(r)}</td><td>${r.datum?e(r.datum):'<span class="miss">Ej kontrollerat</span>'}</td><td>${f(r.sovrum)}</td><td>${f(r.badrum)}</td><td>${f(r.avstand)}</td><td>${f(betygTxt(r))}</td><td>${f(r.avbokning)}</td><td>${r.lank?`<a href="${e(r.lank)}" target="_blank" rel="noopener">Öppna ↗</a>`:M}</td></tr>`).join('')}
+ document.querySelector('#tbl tbody').innerHTML=t.map(r=>`<tr class="${r.bortvald?'bv':''}"><td>${r.img?`<img loading="lazy" src="${e(r.img)}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=tph></div>'">`:'<div class="tph" title="Ingen bild"></div>'}</td><td>${badge(r)}${reasonOf(r.status)?`<div class="sub" style="font-size:.74rem;margin-top:4px;max-width:220px">${e(reasonOf(r.status))}</div>`:''}</td><td>${newTag(r)}<b>${f(r.namn)}</b></td><td>${flag(r.lk)} ${f(r.ort)}</td><td>${f(r.skidsystem)}</td><td>${r.sovn!=null?`<b>${r.sovn}</b>`:'<span class="miss">okänt</span>'}</td><td>${f(hojdTxt(r))}</td><td>${price(r)}</td><td>${r.datum?e(r.datum):'<span class="miss">Ej kontrollerat</span>'}</td><td>${f(r.sovrum)}</td><td>${f(r.badrum)}</td><td>${f(r.avstand)}</td><td>${f(betygTxt(r))}</td><td>${f(r.avbokning)}</td><td>${r.lank?`<a href="${e(r.lank)}" target="_blank" rel="noopener">Öppna ↗</a>`:M}</td></tr>`).join('')}
 document.querySelectorAll('#tbl th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;td=tk==k?-td:1;tk=k;view()});
 ['q','fmin','fsk','fl','fs','ff','cur','so','sbv'].forEach(i=>$(i).addEventListener('input',view));
 
@@ -519,7 +520,7 @@ function cmpOpen(){rankAll();const A=CMP.map(cmpRow).filter(Boolean);if(A.length
  add('Läge','Avstånd backe',A.map(r=>r.avstand),A.map(r=>H(r.avstand&&e(r.avstand))),null);
  add('Läge','Ort',A.map(r=>r.ort),A.map(r=>`${flag(r.lk)} ${H(r.ort&&e(r.ort))}`),null);
  add('Läge','Skidsystem',A.map(r=>r.skidsystem),A.map(r=>H(r.skidsystem&&e(r.skidsystem))),null);
- add('Läge','Topphöjd',A.map(r=>metric(r,'topphojd')),A.map(r=>H(r.hojd&&e(r.hojd))),'hi');
+ add('Läge','Topphöjd',A.map(r=>metric(r,'topphojd')),A.map(r=>H(hojdTxt(r)&&e(hojdTxt(r)))),'hi');
  const ks=[];A.forEach(r=>(r.per||[]).forEach(p=>{if(p.w>0&&!ks.find(k=>k.k===p.c.k))ks.push(p.c)}));
  ks.forEach(c=>{const v=A.map(r=>{const p=(r.per||[]).find(x=>x.c.k===c.k);return p&&p.s!=null?+p.s:null});add('Delpoäng',c.namn,v,v.map(x=>x==null?H():`${bar(x*10)}<b>${x.toFixed(1)}</b>`),'hi')});
  add('Omdömen','Betyg (av 10)',A.map(r=>{const g=rate10(r);return g?g.v10:null}),A.map(r=>{const g=rate10(r);return g?`<b>${g.v10.toLocaleString('sv-SE',{maximumFractionDigits:1})}</b> / 10<div class="sub">${g.sc===5?'Skala 1–5: ':''}${e(r.betyg)}${g.n!=null?'':''}</div>`:H()}),'hi');
